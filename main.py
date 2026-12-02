@@ -20,30 +20,43 @@ from air_escort.win32_utils import GlobalHotkeyPoller
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    defaults = AppSettings()
     parser = argparse.ArgumentParser(description=f"{APP_NAME} desktop cursor overlay")
     parser.add_argument(
         "--aircraft",
         choices=[k.value for k in AircraftKind],
-        default=AircraftKind.FIGHTER_JET.value,
-        help="Starting aircraft type (default: jet)",
+        default=defaults.aircraft_kind.value,
+        help=f"Starting aircraft type (default: {defaults.aircraft_kind.value})",
     )
     parser.add_argument(
         "--mode",
         choices=[m.value for m in BehaviorMode],
-        default=BehaviorMode.FOLLOW.value,
-        help="Starting flight/attack mode (default: follow)",
+        default=defaults.mode.value,
+        help=f"Starting flight/attack mode (default: {defaults.mode.value})",
     )
     parser.add_argument(
         "--squadron",
-        choices=["escort", "v_flight", "mixed", "swarm"],
+        choices=list(defaults.squadron_presets),
         default=None,
         help="Optional squadron preset to spawn on launch",
     )
     parser.add_argument(
         "--scale",
         type=float,
-        default=1.0,
-        help="Aircraft scale between 0.6 and 1.8 (default: 1.0)",
+        default=defaults.scale,
+        help=f"Aircraft scale between 0.4 and 2.0 (default: {defaults.scale})",
+    )
+    parser.add_argument(
+        "--speed",
+        type=float,
+        default=defaults.speed_multiplier,
+        help=f"Speed multiplier between 0.25 and 2.5 (default: {defaults.speed_multiplier})",
+    )
+    parser.add_argument(
+        "--opacity",
+        type=float,
+        default=defaults.opacity,
+        help=f"Overlay opacity between 0.2 and 1.0 (default: {defaults.opacity})",
     )
     parser.add_argument(
         "--minimized",
@@ -69,7 +82,9 @@ class AirEscortApp:
         settings = AppSettings(
             aircraft_kind=AircraftKind(args.aircraft),
             mode=BehaviorMode(args.mode),
-            scale=clamp(float(args.scale), 0.6, 1.8),
+            scale=clamp(float(args.scale), 0.4, 2.0),
+            speed_multiplier=clamp(float(args.speed), 0.25, 2.5),
+            opacity=clamp(float(args.opacity), 0.2, 1.0),
         )
         self.sim = SimulationEngine(
             settings=settings,

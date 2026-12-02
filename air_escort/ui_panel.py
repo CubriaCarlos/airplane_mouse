@@ -28,17 +28,24 @@ from .simulation import MAX_SQUADRON_SIZE, SimulationEngine
 PANEL_QSS = """
 QWidget#ControlPanel {
     background-color: #111722;
-    color: #e6edf7;
+    color: #e8f0fc;
     font-family: "Segoe UI", sans-serif;
     font-size: 12px;
 }
+QLabel {
+    color: #e8f0fc;
+}
+QLabel#ValueLabel {
+    color: #ffffff;
+    font-weight: 600;
+}
 QGroupBox {
-    border: 1px solid #253247;
+    border: 1px solid #2b3b54;
     border-radius: 8px;
     margin-top: 12px;
     padding: 10px 8px 8px 8px;
     font-weight: 600;
-    color: #8ab8ff;
+    color: #9ec5ff;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
@@ -47,41 +54,55 @@ QGroupBox::title {
 }
 QPushButton {
     background-color: #1b2536;
-    color: #dce6f5;
-    border: 1px solid #2d3e58;
+    color: #eef4ff;
+    border: 1px solid #354969;
     border-radius: 6px;
     padding: 6px 10px;
     font-weight: 500;
 }
 QPushButton:hover {
     background-color: #24334b;
-    border-color: #4b78b8;
+    border-color: #5a8fd4;
 }
 QPushButton:checked {
     background-color: #1e5fa8;
-    border-color: #6ab0ff;
+    border-color: #79b8ff;
     color: #ffffff;
     font-weight: 600;
 }
 QPushButton#DangerBtn {
     background-color: #3a1f24;
-    border-color: #7c3742;
-    color: #ffd5d9;
+    border-color: #8c404d;
+    color: #ffe0e3;
 }
 QPushButton#DangerBtn:hover {
     background-color: #542830;
 }
 QCheckBox {
     spacing: 7px;
-    color: #dce6f5;
+    color: #f0f5ff;
+}
+QCheckBox::indicator {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1px solid #5a7396;
+    background-color: #182233;
+}
+QCheckBox::indicator:hover {
+    border-color: #82b3f0;
+}
+QCheckBox::indicator:checked {
+    background-color: #2176d2;
+    border-color: #79b8ff;
 }
 QSlider::groove:horizontal {
     height: 6px;
-    background: #1f2b3e;
+    background: #2b3b54;
     border-radius: 3px;
 }
 QSlider::handle:horizontal {
-    background: #5ca8ff;
+    background: #6ab2ff;
     width: 14px;
     margin: -4px 0;
     border-radius: 7px;
@@ -89,10 +110,10 @@ QSlider::handle:horizontal {
 QLabel#HeaderTitle {
     font-size: 16px;
     font-weight: 700;
-    color: #f3f7ff;
+    color: #ffffff;
 }
 QLabel#SubtleLabel {
-    color: #8fa3bf;
+    color: #b5c7e0;
     font-size: 11px;
 }
 """
@@ -164,7 +185,7 @@ class ControlPanel(QWidget):
         root.addWidget(craft_group)
 
         # Behavior mode selector
-        mode_group = QGroupBox("Flight & Attack Mode")
+        mode_group = QGroupBox("Flight && Attack Mode")
         mode_grid = QGridLayout(mode_group)
         mode_grid.setSpacing(6)
         modes = [
@@ -174,7 +195,7 @@ class ControlPanel(QWidget):
             BehaviorMode.CHAOS,
         ]
         for idx, mode in enumerate(modes):
-            btn = QPushButton(mode.label)
+            btn = QPushButton(mode.label.replace("&", "&&"))
             btn.setCheckable(True)
             btn.clicked.connect(lambda _=False, m=mode: self._on_select_mode(m))
             self._mode_buttons[mode] = btn
@@ -217,14 +238,14 @@ class ControlPanel(QWidget):
         root.addWidget(squad_group)
 
         # Toggles & Sliders
-        tune_group = QGroupBox("Flight Tuning & Safety")
+        tune_group = QGroupBox("Flight Tuning && Safety")
         tune_layout = QVBoxLayout(tune_group)
         tune_layout.setSpacing(8)
 
         check_row = QHBoxLayout()
         self._chk_knockback = QCheckBox("Blast Knockback")
         self._chk_knockback.toggled.connect(self._on_toggles_changed)
-        self._chk_effects = QCheckBox("Effects & Contrails")
+        self._chk_effects = QCheckBox("Effects && Contrails")
         self._chk_effects.toggled.connect(self._on_toggles_changed)
         self._chk_paused = QCheckBox("Paused")
         self._chk_paused.toggled.connect(self._on_toggles_changed)
@@ -234,20 +255,20 @@ class ControlPanel(QWidget):
         tune_layout.addLayout(check_row)
 
         self._slider_scale, self._lbl_scale = self._make_slider_row(
-            tune_layout, "Scale", 60, 180, self._on_sliders_changed
+            tune_layout, "Scale", 40, 200, self._on_sliders_changed
         )
         self._slider_speed, self._lbl_speed = self._make_slider_row(
-            tune_layout, "Speed", 50, 180, self._on_sliders_changed
+            tune_layout, "Speed", 25, 250, self._on_sliders_changed
         )
         self._slider_opacity, self._lbl_opacity = self._make_slider_row(
-            tune_layout, "Opacity", 40, 100, self._on_sliders_changed
+            tune_layout, "Opacity", 20, 100, self._on_sliders_changed
         )
         root.addWidget(tune_group)
 
         # Hotkey hint & actions
         hotkeys = QLabel(
-            "Hotkeys: Ctrl+Alt+S Safe Follow  |  Ctrl+Alt+P Pause  |  "
-            "Ctrl+Alt+M Mode  |  Ctrl+Alt+Q Quit"
+            "Hotkeys: Ctrl+Alt+S Safe Follow  |  Ctrl+Alt+P Pause\n"
+            "Ctrl+Alt+M Cycle Mode  |  Ctrl+Alt+Q Quit"
         )
         hotkeys.setObjectName("SubtleLabel")
         hotkeys.setWordWrap(True)
@@ -279,6 +300,7 @@ class ControlPanel(QWidget):
         slider.setRange(low, high)
         slider.valueChanged.connect(lambda _: callback())
         val_lbl = QLabel("")
+        val_lbl.setObjectName("ValueLabel")
         val_lbl.setFixedWidth(44)
         val_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         row.addWidget(lbl)

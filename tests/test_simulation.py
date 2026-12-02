@@ -40,7 +40,9 @@ class SimulationBehaviorTests(unittest.TestCase):
 
                 craft = sim.aircraft[0]
                 spec = AIRCRAFT_SPECS[kind]
-                self.assertGreaterEqual(craft.speed, spec.min_speed * 0.95)
+                self.assertGreaterEqual(
+                    craft.speed, spec.min_speed * settings.speed_multiplier * 0.95
+                )
                 dist = hypot(craft.x - cx, craft.y - cy)
                 self.assertGreater(dist, spec.orbit_radius * 0.6)
                 self.assertLess(dist, spec.orbit_radius * 1.45)
@@ -270,6 +272,32 @@ class SimulationBehaviorTests(unittest.TestCase):
         icon = create_tray_icon()
         self.assertFalse(icon.isNull())
         self.assertEqual(viewport.x(), -1920)
+
+    def test_control_panel_sync_and_cli_defaults(self) -> None:
+        _ensure_qapp()
+        import main as entry
+        from air_escort.ui_panel import ControlPanel
+
+        defaults = AppSettings()
+        args = entry.parse_args([])
+        self.assertEqual(args.aircraft, defaults.aircraft_kind.value)
+        self.assertEqual(args.mode, defaults.mode.value)
+        self.assertAlmostEqual(args.scale, defaults.scale)
+        self.assertAlmostEqual(args.speed, defaults.speed_multiplier)
+        self.assertAlmostEqual(args.opacity, defaults.opacity)
+
+        sim = SimulationEngine(
+            settings=AppSettings(speed_multiplier=0.7),
+            screen_rects=MULTI_MONITOR_RECTS,
+        )
+        panel = ControlPanel(sim)
+        self.assertEqual(panel._lbl_speed.text(), "0.70x")
+        self.assertEqual(panel._lbl_scale.text(), f"{sim.settings.scale:.2f}x")
+        self.assertEqual(
+            panel._lbl_opacity.text(), f"{int(round(sim.settings.opacity * 100))}%"
+        )
+        self.assertIn("&&", panel._chk_effects.text())
+        panel.close()
 
 
 if __name__ == "__main__":

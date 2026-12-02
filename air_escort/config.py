@@ -158,12 +158,12 @@ def get_livery(kind: AircraftKind, index: int) -> Livery:
 
 @dataclass
 class AppSettings:
-    aircraft_kind: AircraftKind = AircraftKind.FIGHTER_JET
+    aircraft_kind: AircraftKind = AircraftKind.PROP_PLANE
     mode: BehaviorMode = BehaviorMode.FOLLOW
     knockback_enabled: bool = True
     show_effects: bool = True
-    scale: float = 1.0
-    speed_multiplier: float = 1.0
+    scale: float = 0.7
+    speed_multiplier: float = 0.35
     opacity: float = 1.0
     paused: bool = False
     squadron_presets: tuple[str, ...] = field(
